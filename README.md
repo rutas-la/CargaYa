@@ -1,12 +1,12 @@
 # CargaYa · Mercado Mayor de Coche
 
-**La app en uso es la v2:** https://rutas-la.github.io/CargaYa/v2/
+**La app en uso es la v2:** https://cargaya.com.ve/v2/
 
 | Módulo | Enlace |
 |---|---|
-| Vendedor | https://rutas-la.github.io/CargaYa/v2/vendedor.html |
-| Comprador | https://rutas-la.github.io/CargaYa/v2/comprador.html |
-| Administración | https://rutas-la.github.io/CargaYa/v2/admin.html |
+| Vendedor | https://cargaya.com.ve/v2/vendedor.html |
+| Comprador | https://cargaya.com.ve/v2/comprador.html |
+| Administración | https://cargaya.com.ve/v2/admin.html |
 
 - Código, instalación en Supabase y capacidad: ver [`v2/README.md`](v2/README.md).
 - Las direcciones viejas (sin `/v2/`) redirigen solas a la v2, conservando los datos del enlace

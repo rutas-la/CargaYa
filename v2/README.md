@@ -2,13 +2,13 @@
 
 Misma app que el piloto, con la base de datos rehecha para cientos o miles de vendedores.
 
-Dirección: https://rutas-la.github.io/CargaYa/v2/
+Dirección: https://cargaya.com.ve/v2/
 
 | Módulo | Enlace |
 |---|---|
-| Vendedor | https://rutas-la.github.io/CargaYa/v2/vendedor.html |
-| Comprador | https://rutas-la.github.io/CargaYa/v2/comprador.html |
-| Administración | https://rutas-la.github.io/CargaYa/v2/admin.html |
+| Vendedor | https://cargaya.com.ve/v2/vendedor.html |
+| Comprador | https://cargaya.com.ve/v2/comprador.html |
+| Administración | https://cargaya.com.ve/v2/admin.html |
 
 ## Qué cambia respecto del piloto
 

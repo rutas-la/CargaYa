@@ -37,7 +37,8 @@ const PUESTOS=[[656,337],[718,338],[696,480],[660,635],[631,713],[546,666],[518,
 const EDIF0=EDIF.map((e,i)=>({id:'G'+(i+1),nombre:e.n,pts:e.p.split(' ').map(q=>q.split(',').map(Number)),rot:e.r}));
 // Entradas y pasillos iniciales (aproximados desde la imagen satelital). La administración los corrige en Zonas → Plano.
 const PLANO0={id:'plano',v:PV,base:3,galpones:EDIF0,
-  filas:[{id:'F1',nombre:"Patio 1",lado:'doble',pts:[[466,343],[408,478]]},{id:'F2',nombre:"Patio 2",lado:'doble',pts:[[517,344],[442,521]]},{id:'F3',nombre:"Patio 3",lado:'simple',pts:[[573,337],[484,542]]},{id:'F4',nombre:"Plaza norte 1",lado:'doble',pts:[[563,195],[622,195]]},{id:'F5',nombre:"Plaza norte 2",lado:'simple',pts:[[622,207],[591,280]]},{id:'F6',nombre:"Oeste",lado:'doble',pts:[[210,441],[246,520]]},{id:'F7',nombre:"Agua Viva",lado:'simple',pts:[[548,259],[520,330]]}],
+  filas:[{id:'F1',nombre:"Patio 1",lado:'doble',pts:[[466,343],[408,478]]},{id:'F2',nombre:"Patio 2",lado:'doble',pts:[[517,344],[442,521]]},{id:'F3',nombre:"Patio 3",lado:'simple',pts:[[573,337],[484,542]]},{id:'F4',nombre:"Plaza norte 1",lado:'doble',pts:[[563,195],[622,195]]},{id:'F5',nombre:"Plaza norte 2",lado:'simple',pts:[[622,207],[591,280]]},{id:'F6',nombre:"Oeste",lado:'doble',pts:[[210,441],[246,520]]},{id:'F7',nombre:"Agua Viva",lado:'simple',pts:[[548,259],[520,330]]},
+    {id:'F8',nombre:"Calle Zea",lado:'simple',pts:[[515,56],[815,60]]},{id:'F9',nombre:"Frente Galpón Calle Zea",lado:'simple',pts:[[600,186],[720,186]]},{id:'F10',nombre:"Lote oeste Nave Cate",lado:'doble',pts:[[302,372],[280,445]]},{id:'F11',nombre:"Calle sur (estadio)",lado:'simple',pts:[[190,604],[330,598]]},{id:'F12',nombre:"Patio sur",lado:'doble',pts:[[425,498],[455,560]]}],
   entradas:[{id:'E1',nombre:"Calle Zea (oeste)",x:379,y:69},{id:'E2',nombre:"Calle Zea (entre galpones)",x:504,y:70},{id:'E3',nombre:"Calle Zea (este)",x:819,y:74},{id:'E4',nombre:"Puerta sur",x:628,y:720},{id:'E5',nombre:"Calle sur (oeste)",x:93,y:544}],
   pasillos:[
     {id:'P1',nombre:"Calle oeste (Galpón Norte)",sentido:'doble',pts:[[379,69],[348,123],[322,194],[293,264],[271,335],[264,392],[269,463],[274,531]]},
@@ -49,9 +50,18 @@ const PLANO0={id:'plano',v:PV,base:3,galpones:EDIF0,
     {id:'P7',nombre:"Plaza norte (entre Agua Viva y Barco Pesca)",sentido:'doble',pts:[[563,178],[580,252],[562,320]]},
     {id:'P8',nombre:"Calle sur",sentido:'doble',pts:[[93,544],[274,531],[348,551],[384,525]]},
     {id:'P9',nombre:"Calle sur (estadio)",sentido:'doble',pts:[[384,525],[419,584],[490,627],[546,666],[628,720]]},
-    {id:'P10',nombre:"Pasillo de buhoneros",sentido:'doble',pts:[[661,337],[582,649]]}]};
+    {id:'P10',nombre:"Pasillo de buhoneros",sentido:'doble',pts:[[661,337],[582,649]]},
+    {id:'P11',nombre:"Calle este de Barco Pesca",sentido:'doble',pts:[[690,180],[703,240],[668,318]]},
+    {id:'P12',nombre:"Pasillo central del patio",sentido:'doble',pts:[[492,325],[470,400],[448,470],[430,540],[440,597]]},
+    {id:'P13',nombre:"Paso Galpón Norte – Nave Cate",sentido:'doble',pts:[[271,350],[335,368],[372,352]]},
+    {id:'P14',nombre:"Pasillo entre INMERCA y buhoneros",sentido:'doble',pts:[[662,340],[527,615]]}]};
 const PLANO_BASE=3; // sube cuando se redibuja el plano inicial completo
-const planoCfg=()=>{const c=S.config&&S.config.plano;return c&&c.v===PV&&(c.base||1)>=PLANO_BASE?{...c,galpones:c.galpones||EDIF0,filas:c.filas||[]}:PLANO0};
+// Agregados al plano inicial después de que el admin pudo editarlo: se suman una sola vez (por id) sin borrar lo suyo
+const PLANO_ADD=4,ADD4={filas:['F8','F9','F10','F11','F12'],pasillos:['P11','P12','P13','P14']};
+const planoCfg=()=>{const c=S.config&&S.config.plano;if(!(c&&c.v===PV&&(c.base||1)>=PLANO_BASE))return PLANO0;
+  const r={...c,galpones:c.galpones||EDIF0,filas:[...(c.filas||[])],pasillos:[...(c.pasillos||[])]};
+  if((c.add||0)<PLANO_ADD)for(const k in ADD4)ADD4[k].forEach(id=>{if(!r[k].some(x=>x.id===id))r[k].push(PLANO0[k].find(x=>x.id===id))});
+  return r};
 const centroPts=ps=>[ps.reduce((a,q)=>a+q[0],0)/ps.length,ps.reduce((a,q)=>a+q[1],0)/ps.length];
 function rotLargo(ps){const c=centroPts(ps);let sxx=0,syy=0,sxy=0;ps.forEach(q=>{const dx=q[0]-c[0],dy=q[1]-c[1];sxx+=dx*dx;syy+=dy*dy;sxy+=dx*dy});let a=Math.atan2(2*sxy,sxx-syy)/2*180/Math.PI;if(a>90)a-=180;if(a<-90)a+=180;return Math.round(a)}
 function pip(x,y,poly){let a=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const[xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)a=!a}return a}
@@ -75,7 +85,7 @@ function mejorFix(ms=12000){return new Promise((res,rej)=>{
 const S={vendedor:{},comprador:{},carretillero:{},despacho:{},calibracion:{},zona:{},config:{},pago:{},log:[]};
 let conexion=ONLINE?'conectando':'local';
 // Versión visible en la app (también en version.json para detectar copias viejas en el teléfono)
-const VERSION='2.28',VERSION_FECHA='07/12/2026';
+const VERSION='2.29',VERSION_FECHA='07/12/2026';
 const LKEY='cargaya-v2-local',QKEY='cargaya-v2-cola',MEKEY='cargaya-v2-yo';
 let ME=null;try{ME=JSON.parse(localStorage.getItem(MEKEY)||'null')}catch(e){}
 function setME(m){ME=m;try{m?localStorage.setItem(MEKEY,JSON.stringify(m)):localStorage.removeItem(MEKEY)}catch(e){}}
@@ -264,6 +274,7 @@ function baseSVG(ocultar){baseSVG.ocultar=ocultar||null;const pl=planoCfg();
   // filas de estacionamiento: cajones de 4 × 7 unidades (≈ 2,5 × 4,5 m) a lo largo de cada línea
   (pl.filas||[]).forEach(fl=>{if(fl.id===baseSVG.ocultar)return;for(let i=0;i+1<(fl.pts||[]).length;i++){const [a,b]=[fl.pts[i],fl.pts[i+1]],L=Math.hypot(b[0]-a[0],b[1]-a[1]),n=Math.floor(L/4.4),g=Math.atan2(b[1]-a[1],b[0]-a[0])*180/Math.PI;
     for(let k=0;k<n;k++){const t=(k+.5)/n,x=a[0]+t*(b[0]-a[0]),y=a[1]+t*(b[1]-a[1]);s+=`<rect x="-2" y="${fl.lado==='doble'?-7:0}" width="4" height="${fl.lado==='doble'?14:7}" fill="#f4f2ea" stroke="#9fa3ab" stroke-width=".6" transform="translate(${f1(x)} ${f1(y)}) rotate(${f1(g)})"/>`}
+    if(i===0&&L>0){const ux=(b[0]-a[0])/L,uy=(b[1]-a[1])/L,px=a[0]-ux*9,py=a[1]-uy*9;s+=`<g transform="translate(${f1(px)} ${f1(py)})"><rect x="-6.5" y="-6.5" width="13" height="13" rx="3" fill="#1f6feb" stroke="#fff" stroke-width="1.5"/><text y="4.2" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="11.5" fill="#fff">P</text></g>`}
     if(fl.nombre&&i===0){const mx=(a[0]+b[0])/2,my=(a[1]+b[1])/2;s+=`<text x="${f1(mx)}" y="${f1(my-10)}" font-family="Barlow Condensed" font-size="10" fill="#7c8089" text-anchor="middle" transform="rotate(${f1(g>90||g<-90?g+180:g)} ${f1(mx)} ${f1(my-10)})">${esc(fl.nombre)}</text>`}}});
   s+=galTxt;
   (pl.entradas||[]).forEach(e=>{s+=`<g transform="translate(${e.x} ${e.y})"><rect x="-9" y="-9" width="18" height="18" rx="4" fill="#7b3fe4" stroke="#fff" stroke-width="2"/><path d="M-4,-4 L4,0 L-4,4Z" fill="#fff" transform="rotate(90)"/><text y="22" text-anchor="middle" font-family="Barlow Condensed" font-weight="700" font-size="12" fill="#7b3fe4" stroke="#fff" stroke-width="3" paint-order="stroke">${esc(e.nombre)}</text></g>`});
@@ -700,7 +711,7 @@ function vMercado(){
    <div class="kpi"><b>${RES?RES.en_ruta:ds.filter(d=>d.estado==='en_ruta').length}</b><span>En camino o sin confirmar</span></div>
    <div class="kpi"><b>${RES?RES.prom_min:prom} min</b><span>Promedio hasta confirmar</span></div>
    <div class="kpi"><b>${RES?RES.reclamos:ds.filter(d=>d.estado==='reclamo').length}</b><span>Reclamos</span></div></div>
-  ${planoSVG({todos:true,nota:'<span><i style="background:#16181c;border-radius:50%"></i>Vehículo</span><span><i style="background:#f07b14;border-radius:50%"></i>Mercancía en camino</span><span><i style="background:#12a150"></i>Zona</span><span><i style="background:#16181c"></i>Camión vendedor</span>'})}
+  ${planoSVG({todos:true,nota:'<span><i style="background:#16181c;border-radius:50%"></i>Vehículo</span><span><i style="background:#f07b14;border-radius:50%"></i>Mercancía en camino</span><span><i style="background:#12a150"></i>Zona</span><span><i style="background:#16181c"></i>Camión vendedor</span><span><i style="background:#1f6feb"></i>P Estacionamiento</span>'})}
   <div class="grid g2"><div class="card"><h2>Por zona</h2>
     <table class="tz"><tr><th>Zona</th><th>Vehículos</th><th>En camino</th><th>Recibidos</th><th>Reclamos</th></tr>${zs.map(fila).join('')}${compradoresActivos().some(c=>!c.zona)?fila('Sin zona'):''}</table>
     ${zs.length?'':'<div class="empty">Todavía no hay zonas. Cárgalas en la pestaña Zonas.</div>'}</div>
@@ -810,8 +821,8 @@ function vZonas(){const ns=nombresZona();const pl=planoCfg();
     <div class="list">${(pl.filas||[]).map(fl=>`<div class="row" style="align-items:center"><div>🚗 <b>${esc(fl.nombre||'Fila')}</b> <span class="hint">· ${fl.lado==='doble'?'doble (autos a ambos lados)':'simple'}</span></div><button class="btn o" style="flex:0 0 auto" data-faj="${esc(fl.id)}">✏️ Ajustar</button><button class="btn o" style="flex:0 0 auto" data-fedit="${esc(fl.id)}">Redibujar</button><button class="btn o" style="flex:0 0 auto" data-fdel="${esc(fl.id)}">Quitar</button></div>`).join('')||'<div class="empty">Sin filas dibujadas</div>'}</div>
     <div class="row" style="margin-top:8px"><div><label>Nombre (opcional)</label><input id="fNombre" placeholder="Ej: Fila frente a INMERCA" autocomplete="off"></div><div style="flex:0 0 150px"><label>Autos</label><select id="fLado"><option value="simple">De un lado</option><option value="doble">De los dos lados</option></select></div></div>
     <button class="btn y" id="fAgregar" style="width:100%;margin-top:8px">Dibujar en el plano</button></div>
-   <div style="grid-column:1/-1">${planoSVG({nota:'<span><i style="background:#7b3fe4"></i>Entrada</span><span><i style="background:#d3cfc2"></i>Pasillo</span><span><i style="background:#e0ecff"></i>Compradores</span><span><i style="background:#fff3c4"></i>Camiones</span><span><i style="background:#f2dfc2"></i>Puestos</span><span><i style="background:#12a150"></i>Centro de zona</span>'})}</div></div>`}
-async function guardarPlano(cambio,msg){const pl=JSON.parse(JSON.stringify(planoCfg()));cambio(pl);pl.id='plano';pl.v=PV;pl.base=PLANO_BASE;await guardar('config',pl);if(msg)log(msg);render()}
+   <div style="grid-column:1/-1">${planoSVG({nota:'<span><i style="background:#7b3fe4"></i>Entrada</span><span><i style="background:#d3cfc2"></i>Pasillo (carretilla)</span><span><i style="background:#1f6feb"></i>P Estacionamiento</span><span><i style="background:#e0ecff"></i>Compradores</span><span><i style="background:#fff3c4"></i>Camiones</span><span><i style="background:#f2dfc2"></i>Puestos</span><span><i style="background:#12a150"></i>Centro de zona</span>'})}</div></div>`}
+async function guardarPlano(cambio,msg){const pl=JSON.parse(JSON.stringify(planoCfg()));cambio(pl);pl.id='plano';pl.v=PV;pl.base=PLANO_BASE;pl.add=PLANO_ADD;await guardar('config',pl);if(msg)log(msg);render()}
 
 /* ---- Uso de la app (administración): métricas calculadas en el servidor ---- */
 let MET=null,metT=0,metCargando=false,metErr='',usoQ='',usoTab='compradores',usoOrden='d30';

@@ -140,7 +140,7 @@ adm.execute("insert into config(id,data) values('movil','{\"id\":\"movil\",\"act
 esp('V2 no genera código para carretillero ajeno',como('V2',"select crear_activacion('KTEST1')"),False)
 ok1,cod=como('V1',"select crear_activacion('KTEST1')");cod=cod[0][0] if ok1 else ''
 esp('V1 genera código',(ok1,cod),lambda r:r[0] and len(r[1])==6)
-esp('anon ve el código',anon("select ver_activacion(%s)",(cod,)),lambda r:r[0] and r[1][0][0].get('num')=='01')
+esp('anon ve el código',anon("select ver_activacion(%s)",(cod,)),lambda r:r[0] and len(r[1][0][0].get('num') or '')==3)
 esp('anon no lee activaciones',anon("select * from activaciones"),False)
 esp('código falso',anon("select ver_activacion('ZZZZZZ')"),lambda r:r[1][0][0].get('error')=='no_existe')
 esp('K activa',como('K',"select activar_carretillero(%s)",(cod,)),lambda r:r[1]==[('KTEST1',)])

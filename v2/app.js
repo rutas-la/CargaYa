@@ -75,7 +75,7 @@ function mejorFix(ms=12000){return new Promise((res,rej)=>{
 const S={vendedor:{},comprador:{},carretillero:{},despacho:{},calibracion:{},zona:{},config:{},pago:{},log:[]};
 let conexion=ONLINE?'conectando':'local';
 // Versión visible en la app (también en version.json para detectar copias viejas en el teléfono)
-const VERSION='2.27',VERSION_FECHA='07/12/2026';
+const VERSION='2.28',VERSION_FECHA='07/12/2026';
 const LKEY='cargaya-v2-local',QKEY='cargaya-v2-cola',MEKEY='cargaya-v2-yo';
 let ME=null;try{ME=JSON.parse(localStorage.getItem(MEKEY)||'null')}catch(e){}
 function setME(m){ME=m;try{m?localStorage.setItem(MEKEY,JSON.stringify(m)):localStorage.removeItem(MEKEY)}catch(e){}}
@@ -973,11 +973,14 @@ function vCarretilleros(){const vs=L('vendedor').sort((a,b)=>(a.nombre||'').loca
      <div class="list">${ks.map(k=>{const s=statsK(k);return `<div class="row" style="align-items:center;border-bottom:1px solid var(--line);padding:6px 0"><div><b>#${esc(k.num)} · ${esc(k.nombre||'sin nombre')}</b><div class="meta">${pl(s.hoy,'viaje')} hoy · ${pl(s.ok,'confirmado')}${s.recl?` · ⚠ ${pl(s.recl,'reclamo')}`:''}${s.porCobrar?` · 💵 ${s.porCobrar} por cobrar`:''}</div></div><button class="btn o" style="flex:0 0 auto;padding:6px 10px" data-akp="${esc(k.id)}">🖨</button></div>`}).join('')||'<div class="hint">Todavía no tiene carretilleros.</div>'}</div>
      <div class="row" style="margin-top:10px"><input placeholder="Nombre del nuevo carretillero" data-akn="${esc(v.id)}"><button class="btn o" style="flex:0 0 auto" data-aka="${esc(v.id)}">Agregar</button></div>
      ${ks.length?`<button class="btn o" style="width:100%;margin-top:8px" data-akv="${esc(v.id)}">🖨 Imprimir las ${ks.length} credenciales de ${esc(v.nombre)}</button>`:''}</div>`}).join('')||'<div class="card empty">Todavía no hay vendedores registrados</div>'}</div>`}
-async function agregarCarretillero(v,nombre){const ks=L('carretillero').filter(k=>k.vendedor===v.id);const num=pad(ks.reduce((m,k)=>Math.max(m,parseInt(k.num)||0),0)+1,2);
+// El número es único en todo el mercado (#001, #002…): lo da la base; sin ella, el mayor conocido + 1 (la base lo corrige si choca)
+async function agregarCarretillero(v,nombre){if(!ONLINE){toast('Necesitas internet para agregar un carretillero');return null}
+  let num=null;try{const r=await sb.rpc('nuevo_num_carretillero');if(!r.error&&r.data)num=String(r.data)}catch(e){}
+  if(!num)num=pad(L('carretillero').reduce((m,k)=>Math.max(m,parseInt(k.num)||0),0)+1,3);
   const k={id:nuevoIdK(),vendedor:v.id,num,nombre,creado:Date.now()};await guardar('carretillero',k);log(`${ME.rol==='admin'?'Administración':v.nombre} agregó al carretillero #${num}${nombre?' '+nombre:''} (${v.nombre})`);toast(`Carretillero #${num} agregado a ${v.nombre}`);return k}
 function vendActual(){return ME.rol==='vendedor'?vend(ME.id):L('vendedor')[0]}
 function vMisCarr(){const v=vendActual();if(!v)return '<div class="card empty">Cargando…</div>';const ks=misCarr(v.id);
-  return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><h2>Nuevo carretillero</h2><p class="sub">Solo su nombre o apodo. El número se asigna solo.</p>
+  return `<div class="grid g2"><div class="grid" style="align-content:start"><div class="card"><h2>Nuevo carretillero</h2><p class="sub">Solo su nombre o apodo. El número se asigna solo y es único en todo el mercado.</p>
     <div class="row"><input id="kNom" placeholder="Ej: José Luis" autocomplete="off"><button class="btn y" style="flex:0 0 auto" id="kAdd">Agregar</button></div></div>
     <div class="card"><h2>Credenciales</h2><p class="sub">Cada carretillero lleva su credencial colgada. El comprador la escanea al recibir. Tamaño A6, 4 por hoja A4: recorta, plastifica y perfora.</p>
      <label style="display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)"><input type="checkbox" id="kDorso" checked style="width:auto"> Imprimir también el dorso (doble faz)</label>
@@ -1406,7 +1409,7 @@ function vComprador(){
       <div class="meta">De ${esc(vend(d.vendedor)?.nombre||'')} · salió ${hhmm(d.t.creado)}</div>
       ${abierto?`${carnetOk[d.id]?`<div class="found" style="margin-top:8px;font-size:17px">✓ Carnet <b>#${esc(carnetOk[d.id])}</b> verificado: es el carretillero de este despacho</div>`
         :`<button class="btn y big" data-rscan="${esc(d.id)}" style="margin-top:8px">📷 Escanear el carnet del carretillero</button>
-        <label>¿No puedes escanearlo? Escribe su número (si lo viste)</label><input id="rcN" inputmode="numeric" placeholder="Ej: 07">`}
+        <label>¿No puedes escanearlo? Escribe su número (si lo viste)</label><input id="rcN" inputmode="numeric" placeholder="Ej: 107">`}
         <button class="btn g big" data-rok="${esc(d.id)}" style="margin-top:10px">Recibí todo completo (${totalTxt(d)})</button>
         ${formReclamo(d)}`
        :`<button class="btn y" data-rabrir="${esc(d.id)}">Ya me llegó</button>`}</div>`}).join('')||'<div class="empty">No tienes mercancía en camino</div>'}</div></div>
@@ -1864,7 +1867,7 @@ const bind={
     if($('rcCancel'))$('rcCancel').onclick=()=>{recibiendo=null;recTarde=null;recFoto=null;render()};
     document.querySelectorAll('[data-rok]').forEach(b=>b.onclick=async()=>{const d=S.despacho[b.dataset.rok];const k=carr(d.carretillero);
       if(carnetOk[d.id]){const num=carnetOk[d.id];delete carnetOk[d.id];recibiendo=null;await confirmar(d,'carnet',{carrDicho:num,carrOk:true});return}
-      const n=$('rcN')?$('rcN').value.replace(/\D/g,''):'';const extra=n?{carrDicho:pad(n,2),carrOk:!!k&&k.num===pad(n,2)}:{};recibiendo=null;await confirmar(d,'boton',extra)});
+      const n=$('rcN')?$('rcN').value.replace(/\D/g,''):'';const extra=n?{carrDicho:pad(n,3),carrOk:!!k&&parseInt(k.num,10)===parseInt(n,10)}:{};recibiendo=null;await confirmar(d,'boton',extra)});
     document.querySelectorAll('[data-rscan]').forEach(b=>b.onclick=async()=>{const d=S.despacho[b.dataset.rscan];const t=await escanear('Escanea el carnet','El QR del carnet del carretillero que te trajo la mercancía');if(!t)return;
       const q=parseCodigo(t);if(!q||q.tipo!=='k'){toast('Ese código no es una credencial de CargaYa');return}const k=carr(d.carretillero);const qk=await buscarCarr(q.id);
       if(k&&k.id===q.id){carnetOk[d.id]=k.num;render()}else{toast(`Esa credencial es del #${qk?.num||'?'}${qk?' de '+(vend(qk.vendedor)?.nombre||''):''}, pero este despacho lo lleva el #${k?.num||'?'}`);log(`⚠ ${d.placa} escaneó otra credencial en ${nro(d)} (asignado al #${k?.num||'?'})`)}});

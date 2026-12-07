@@ -7,6 +7,7 @@ def sql(q,a=()):
         cur=c.execute(q,a);return cur.fetchall() if cur.description else None
 def reset():
     sql("truncate despachos,pagos,compradores,carretilleros,vendedores,zonas,config,calibracion,actividad,admins cascade; delete from auth.users")
+    if sql("select 1 from pg_class where relkind='S' and relname='carretillero_num_seq'"):sql("alter sequence carretillero_num_seq restart with 1")
 def R(t):return [r[0] for r in sql(f"select data from {t}")]
 def hacer_admin(tel_dig,pin='999999'):
     req=urllib.request.Request('http://127.0.0.1:8780/auth/v1/signup',data=json.dumps({'email':tel_dig+'@cargaya.app','password':pin,'data':{}}).encode(),headers={'content-type':'application/json'})

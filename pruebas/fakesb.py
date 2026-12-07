@@ -60,6 +60,7 @@ async def token(req):
         else:
             r = c.execute("select id,email,raw_user_meta_data,created_at from auth.users where email=%s and encrypted_password=crypt(%s,encrypted_password)",
                           (b.get("email"), b.get("password"))).fetchone()
+            if r: c.execute("update auth.users set last_sign_in_at=now() where id=%s", (r[0],))
     if not r: return cors(web.json_response({"code": 400, "error_code": "invalid_credentials", "msg": "Invalid login credentials"}, status=400))
     return cors(web.json_response(session(r)))
 

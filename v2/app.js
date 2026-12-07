@@ -75,7 +75,7 @@ function mejorFix(ms=12000){return new Promise((res,rej)=>{
 const S={vendedor:{},comprador:{},carretillero:{},despacho:{},calibracion:{},zona:{},config:{},pago:{},log:[]};
 let conexion=ONLINE?'conectando':'local';
 // Versión visible en la app (también en version.json para detectar copias viejas en el teléfono)
-const VERSION='2.26',VERSION_FECHA='23/11/2026';
+const VERSION='2.27',VERSION_FECHA='07/12/2026';
 const LKEY='cargaya-v2-local',QKEY='cargaya-v2-cola',MEKEY='cargaya-v2-yo';
 let ME=null;try{ME=JSON.parse(localStorage.getItem(MEKEY)||'null')}catch(e){}
 function setME(m){ME=m;try{m?localStorage.setItem(MEKEY,JSON.stringify(m)):localStorage.removeItem(MEKEY)}catch(e){}}
@@ -359,8 +359,8 @@ function escanear(titulo,ayuda){return new Promise(async res=>{
 
 /* ===================== Render ===================== */
 let view=null,pendiente=false,cargado=false;
-function vistasDe(){if(!ME)return [];if(ME.rol==='admin')return ['mercado','uso','cobros','comprAdm','zonas','carretilleros','imprimir'];if(ME.rol==='vendedor')return ['vendedor','pagosK','histVend','misCarr','miUbic','miSusc'];if(ME.rol==='carretillero')return ['entregas'];return ['comprador','vendC']}
-const NOMBRES={entregas:'Mis entregas',uso:'Uso',comprAdm:'Compradores',miUbic:'Mi ubicación',miSusc:'Mensualidad',vendC:'Vendedores',pagosK:'Pago carretilleros',histVend:'Historial',misCarr:'Mis carretilleros',mercado:'Panel',cobros:'Cobros',zonas:'Plano y zonas',carretilleros:'Carretilleros',imprimir:'Compartir',calibrar:'Calibrar plano',vendedor:'Despachar',comprador:'Mis compras'};
+function vistasDe(){if(!ME)return [];if(ME.rol==='admin')return ['mercado','uso','cobros','comprAdm','usuarios','zonas','carretilleros','imprimir'];if(ME.rol==='vendedor')return ['vendedor','pagosK','histVend','misCarr','miUbic','miSusc'];if(ME.rol==='carretillero')return ['entregas'];return ['comprador','vendC']}
+const NOMBRES={usuarios:'Usuarios',entregas:'Mis entregas',uso:'Uso',comprAdm:'Compradores',miUbic:'Mi ubicación',miSusc:'Mensualidad',vendC:'Vendedores',pagosK:'Pago carretilleros',histVend:'Historial',misCarr:'Mis carretilleros',mercado:'Panel',cobros:'Cobros',zonas:'Plano y zonas',carretilleros:'Carretilleros',imprimir:'Compartir',calibrar:'Calibrar plano',vendedor:'Despachar',comprador:'Mis compras'};
 function leerItems(){const f=document.getElementById('fDesp');if(!f)return null;return [...f.querySelectorAll('.it-row')].map(r=>({desc:r.querySelector('.it-desc').value,bultos:r.querySelector('.it-bul').value,unidad:(r.querySelector('.it-uni')||{}).value||'bulto'}))}
 function guardarFormDesp(){const f=document.getElementById('fDesp');if(!f)return;desp.placa=f.querySelector('#placa')?.value??desp.placa;const it=leerItems();if(it)desp.items=it}
 function pedirRender(){const a=document.activeElement;if(!(a&&a.matches&&a.matches('input,textarea,select')))guardarFormDesp();if(a&&a.matches&&a.matches('input,textarea,select')||ocupado()){pendiente=true;return}render()}
@@ -382,7 +382,7 @@ function render(){IDX.t=0;
   if(!cargado){app.innerHTML='<div class="card empty">Cargando datos…</div>';return}
   if(otroModulo){app.innerHTML=vOtroModulo();if($('omSalir'))$('omSalir').onclick=()=>salir();return}
   const bannerR=ME.rol==='vendedor'&&view!=='vendedor'?(n=>n?`<button class="btn" id="bannerRecl" style="width:100%;margin-bottom:12px;background:#e0362c;color:#fff;font-weight:800;font-size:17px;border:0">⚠ ${n==1?'Tienes un reclamo sin atender':'Tienes '+n+' reclamos sin atender'} · Ver</button>`:'')(L('despacho').filter(d=>d.vendedor===ME.id&&reclAbierto(d)).length):'';
-  app.innerHTML=bannerR+(['vendedor','comprador','entregas'].includes(view)?cardPush():'')+({uso:vUso,comprAdm:vComprAdm,miUbic:vMiUbic,miSusc:vMiSusc,vendC:vVendC,pagosK:vPagosK,histVend:vHistVend,misCarr:vMisCarr,mercado:vMercado,cobros:vCobros,zonas:vZonas,carretilleros:vCarretilleros,imprimir:vImprimir,vendedor:vVendedor,comprador:vComprador,entregas:vEntregas})[view]();
+  app.innerHTML=bannerR+(['vendedor','comprador','entregas'].includes(view)?cardPush():'')+({uso:vUso,comprAdm:vComprAdm,usuarios:vUsuarios,miUbic:vMiUbic,miSusc:vMiSusc,vendC:vVendC,pagosK:vPagosK,histVend:vHistVend,misCarr:vMisCarr,mercado:vMercado,cobros:vCobros,zonas:vZonas,carretilleros:vCarretilleros,imprimir:vImprimir,vendedor:vVendedor,comprador:vComprador,entregas:vEntregas})[view]();
   bind[view]&&bind[view]();firmarFotos();
   bindPush();
   if($('bannerRecl'))$('bannerRecl').onclick=()=>{view='vendedor';render();setTimeout(()=>{const c=$('cardRecl');if(c)c.scrollIntoView({behavior:'smooth'})},50)};
@@ -717,6 +717,47 @@ function vMercado(){
    <div class="list">${(ADMS||[]).map(a=>`<div class="row" style="align-items:center"><div>👤 <b>${esc(a.nombre||'Administrador')}</b> <span class="hint">· ${esc(fmtTel(a.tel))}${a.soy?' · tú':''}</span></div>${a.soy?'':`<button class="btn o" style="flex:0 0 auto" data-admdel="${esc(a.uid)}">Quitar</button>`}</div>`).join('')||'<div class="hint">Cargando…</div>'}</div>
    <div class="row" style="margin-top:10px"><div><label>Teléfono</label><input id="admNuevoTel" inputmode="tel" placeholder="0414-000-0000"></div><div style="flex:0 0 120px"><label>PIN (si es nueva)</label><input id="admNuevoPin" inputmode="numeric" maxlength="6" placeholder="6 números"></div></div>
    <button class="btn y" id="admNuevoOk" style="width:100%;margin-top:10px">Agregar administrador</button></div></div>`}
+/* ---- Usuarios: ver todas las cuentas y eliminar las de prueba ---- */
+let USR=null,usrQ='',usrF='todos',usrSel=new Set(),usrDel=null,usrConDatos=true,usrBorrando=false;
+async function cargarUsuarios(){if(!ONLINE||!ME||ME.rol!=='admin')return;USR={...(USR||{lista:[]}),cargando:true};
+  const r=await sb.rpc('usuarios_lista');USR={lista:r.error?[]:(r.data||[]),err:r.error?r.error.message:null};
+  const ids=new Set(USR.lista.map(u=>u.uid));usrSel=new Set([...usrSel].filter(id=>ids.has(id)));pedirRender()}
+const tipoU=u=>u.admin?'admin':u.vendedor?'vendedor':u.carretillero?'carretillero':(u.placas||[]).length?'comprador':'sinperfil';
+const ICU={admin:'🛡️',vendedor:'🏪',comprador:'🚚',carretillero:'🛒',sinperfil:'❔'};
+const NOMU={admin:'Administrador',vendedor:'Vendedor',comprador:'Comprador',carretillero:'Carretillero',sinperfil:'Sin perfil'};
+const borrableU=u=>!u.admin&&!u.soy;
+function filtroU(){const q=normTxt(usrQ).trim();return (USR&&USR.lista||[]).filter(u=>(usrF==='todos'||tipoU(u)===usrF)&&(!q||normTxt([u.nombre,u.tel,fmtTel(u.tel),...(u.placas||[])].join(' ')).includes(q)))}
+function filaU(u){const t=tipoU(u),b=borrableU(u),sel=usrSel.has(u.uid);
+  return `<div class="item" style="${sel?'border-color:var(--red);background:var(--red2)':''}"><div class="top" style="gap:10px">
+    <label style="display:flex;align-items:center;gap:10px;flex:1;min-width:0;margin:0;cursor:${b?'pointer':'default'}">${b?`<input type="checkbox" data-usel="${esc(u.uid)}" ${sel?'checked':''} style="width:22px;height:22px;flex:0 0 auto" aria-label="Seleccionar ${esc(u.nombre||fmtTel(u.tel))}">`:''}
+     <span style="min-width:0"><b style="font-size:17px">${ICU[t]} ${esc(u.nombre||(u.admin?'Administrador':'(sin nombre)'))}</b> <span class="chip" style="background:var(--yel2)">${NOMU[t]}${u.admin&&u.vendedor?' · vendedor':''}</span>${u.soy?' <span class="hint">· tú</span>':''}</span></label>
+    ${b?`<button class="btn o" data-udel="${esc(u.uid)}" style="flex:0 0 auto;border-color:var(--red);color:var(--red)">Eliminar</button>`:''}</div>
+   <div class="meta">📞 ${esc(fmtTel(u.tel))}${(u.placas||[]).length?` · ${u.placas.map(p=>`<span class="plate" style="font-size:12px">${esc(p)}</span>`).join(' ')}`:''}</div>
+   <div class="meta">Creada: ${fmtFecha(Date.parse(u.creado))} · Último ingreso: ${u.ultimo?fmtFecha(Date.parse(u.ultimo))+' '+hhmm(Date.parse(u.ultimo)):'nunca'} · ${pl(+u.despachos||0,'despacho','despachos')}${+u.carrs?` · ${pl(+u.carrs,'carretillero','carretilleros')}`:''}</div></div>`}
+function vUsuarios(){if(!USR)return `<div class="card"><h2>Usuarios</h2><div class="empty">Cargando cuentas…</div></div>`;
+  const ls=filtroU(),cuenta=t=>(USR.lista||[]).filter(u=>t==='todos'||tipoU(u)===t).length;
+  let conf='';
+  if(usrDel){const us=(USR.lista||[]).filter(u=>usrDel.includes(u.uid));const nd=us.reduce((a,u)=>a+(+u.despachos||0),0),nk=us.reduce((a,u)=>a+(+u.carrs||0),0),np=us.reduce((a,u)=>a+(+u.pagos||0),0);
+    conf=`<div class="card" style="border:2px solid var(--red);background:var(--red2)"><h2>🗑 ¿Eliminar ${us.length===1?'esta cuenta':`estas ${us.length} cuentas`}?</h2>
+     <div class="list" style="margin:8px 0">${us.slice(0,12).map(u=>`<div class="meta">${ICU[tipoU(u)]} <b>${esc(u.nombre||'(sin nombre)')}</b> · ${esc(fmtTel(u.tel))}</div>`).join('')}${us.length>12?`<div class="meta">y ${us.length-12} más</div>`:''}</div>
+     <p style="margin:6px 0">Se borran ${us.length===1?'su cuenta, su PIN y su perfil':'sus cuentas, sus PIN y sus perfiles'}${nk?`, ${pl(nk,'carretillero','carretilleros')}`:''}. <b>No se puede deshacer.</b></p>
+     <label style="display:flex;gap:10px;align-items:center;font-weight:600;margin:10px 0"><input type="checkbox" id="usrConDatos" ${usrConDatos?'checked':''} style="width:22px;height:22px">Borrar también ${nd||np?`sus ${pl(nd,'despacho','despachos')}${np?` y ${pl(np,'pago','pagos')} de mensualidad`:''}`:'sus despachos y pagos (no tiene)'}</label>
+     <p class="hint" style="margin:0 0 10px">Para cuentas de prueba, déjalo marcado. Desmárcalo si quieres conservar el historial de despachos.</p>
+     <div class="row"><button class="btn" id="usrDelOk" style="background:var(--red)" ${usrBorrando?'disabled':''}>${usrBorrando?'Eliminando…':'Eliminar definitivamente'}</button><button class="btn o" id="usrDelNo" style="flex:0 0 auto" ${usrBorrando?'disabled':''}>Cancelar</button></div></div>`}
+  return conf+`<div class="card"><h2>Usuarios</h2><p class="sub">Todas las cuentas de CargaYa. Aquí puedes eliminar las cuentas de prueba o las que ya no se usan. Los administradores no se eliminan desde aquí: primero se quitan de la lista de Administradores.</p>
+   <input id="usrQ" placeholder="🔍 Buscar por nombre, teléfono o placa" value="${esc(usrQ)}" autocomplete="off">
+   <div class="row" style="margin-top:8px;gap:6px;flex-wrap:wrap">${['todos','vendedor','comprador','carretillero','sinperfil','admin'].map(t=>`<button class="btn ${usrF===t?'y':'o'}" data-uf="${t}" style="flex:0 0 auto;padding:8px 12px;font-size:14px">${t==='todos'?'Todos':NOMU[t]} (${cuenta(t)})</button>`).join('')}</div>
+   <div class="row" style="margin-top:10px">${ls.some(borrableU)?`<button class="btn o" id="usrSelTodos" style="flex:0 0 auto">${ls.filter(borrableU).every(u=>usrSel.has(u.uid))?'Quitar selección':'Seleccionar los '+ls.filter(borrableU).length+' de la lista'}</button>`:''}
+    ${usrSel.size?`<button class="btn" id="usrDelSel" style="flex:0 0 auto;background:var(--red)">🗑 Eliminar ${usrSel.size} seleccionada${usrSel.size>1?'s':''}</button>`:''}
+    <button class="btn o" id="usrRef" style="flex:0 0 auto;margin-left:auto">↻ Actualizar</button></div>
+   <p class="hint" style="margin-top:8px">${USR.cargando?'Cargando…':USR.err?`<span class="bad">${esc(USR.err)}</span>`:`${pl(ls.length,'cuenta','cuentas')}`}</p>
+   <div class="list">${ls.map(filaU).join('')||'<div class="empty">No hay cuentas con ese filtro</div>'}</div></div>`}
+async function eliminarUsuarios(uids,conDatos){let ok=0,err=[];
+  for(const uid of uids){const r=await sb.rpc('eliminar_usuario',{uid_borrar:uid,con_datos:conDatos});
+    if(r.error||!r.data||r.data.error){err.push(r.error?r.error.message:(r.data&&r.data.error)||'error');continue}
+    const d=r.data;ok++;if(d.vendedor)delete S.vendedor[d.vendedor];(d.placas||[]).forEach(p=>delete S.comprador[p]);(d.carrs||[]).forEach(k=>delete S.carretillero[k]);
+    (d.despachos||[]).forEach(k=>delete S.despacho[k]);(d.pagos||[]).forEach(k=>delete S.pago[k]);usrSel.delete(uid)}
+  IDX.t=0;return {ok,err}}
 let ADMS=null;async function cargarAdmins(){if(!ONLINE||!ME||ME.rol!=='admin')return;const r=await sb.rpc('admins_lista');if(!r.error){ADMS=r.data;pedirRender()}}
 const fmtTel=d=>{d=String(d||'');const m=/^58(\d{3})(\d{7})$/.exec(d);return m?`0${m[1]}-${m[2].slice(0,3)}-${m[2].slice(3)}`:'+'+d};
 
@@ -1569,6 +1610,22 @@ const bind={
       $('admPinOk').disabled=true;const r=await sb.rpc('cambiar_pin',{tel_digitos:tel,pin_nuevo:pin});if($('admPinOk'))$('admPinOk').disabled=false;
       if(r.error){toast('No se pudo cambiar: '+r.error.message);return}if(r.data!=='ok'){toast(r.data);return}
       $('admPinTel').value='';$('admPinNuevo').value='';toast('PIN cambiado. Avísale al usuario.')};
+  },
+  usuarios(){
+    if(!USR)cargarUsuarios();
+    const b=$('usrQ');let t=null;if(b)b.oninput=()=>{usrQ=b.value;clearTimeout(t);t=setTimeout(()=>{const pos=$('usrQ').selectionStart;render();const nb=$('usrQ');nb.focus();nb.setSelectionRange(pos,pos)},250)};
+    document.querySelectorAll('[data-uf]').forEach(x=>x.onclick=()=>{usrF=x.dataset.uf;render()});
+    document.querySelectorAll('[data-usel]').forEach(x=>x.onchange=()=>{x.checked?usrSel.add(x.dataset.usel):usrSel.delete(x.dataset.usel);render()});
+    document.querySelectorAll('[data-udel]').forEach(x=>x.onclick=()=>{usrDel=[x.dataset.udel];usrConDatos=true;render();window.scrollTo({top:0,behavior:'smooth'})});
+    if($('usrSelTodos'))$('usrSelTodos').onclick=()=>{const ls=filtroU().filter(borrableU);if(ls.every(u=>usrSel.has(u.uid)))ls.forEach(u=>usrSel.delete(u.uid));else ls.forEach(u=>usrSel.add(u.uid));render()};
+    if($('usrDelSel'))$('usrDelSel').onclick=()=>{usrDel=[...usrSel];usrConDatos=true;render();window.scrollTo({top:0,behavior:'smooth'})};
+    if($('usrRef'))$('usrRef').onclick=()=>cargarUsuarios();
+    if($('usrConDatos'))$('usrConDatos').onchange=()=>{usrConDatos=$('usrConDatos').checked;render()};
+    if($('usrDelNo'))$('usrDelNo').onclick=()=>{usrDel=null;render()};
+    if($('usrDelOk'))$('usrDelOk').onclick=async()=>{if(usrBorrando)return;usrBorrando=true;render();
+      const {ok,err}=await eliminarUsuarios(usrDel,usrConDatos);usrBorrando=false;usrDel=null;
+      toast(err.length?`${pl(ok,'cuenta eliminada','cuentas eliminadas')}. No se pudo con ${err.length}: ${err[0]}`:`${pl(ok,'cuenta eliminada','cuentas eliminadas')}`);
+      ADMS=null;await cargarUsuarios();render()};
   },
   cobros(){
     document.querySelectorAll('[data-ct]').forEach(b=>b.onclick=()=>{cobroTab=b.dataset.ct;rechazando=null;render()});
